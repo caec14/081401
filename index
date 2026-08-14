@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LovEmber：餘溫 v1.0</title>
+<style>
+:root{--bg:#0d0d12;--panel:#1a1a24;--edge:#303044;--text:#e6e6eb;--dim:#9696a8;--gold:#d4af37;--red:#c0392b;--blue:#5b7bd5;--good:#48b85a;--purple:#9b72cf}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.6}
+#app{max-width:560px;margin:auto;min-height:100vh}
+#status{position:sticky;top:0;z-index:20;background:rgba(13,13,18,.96);border-bottom:1px solid var(--edge);padding:11px 14px;backdrop-filter:blur(10px)}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.name{font-size:18px;font-weight:700;color:var(--gold)} .date{font-size:12px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.stat{background:var(--panel);border:1px solid var(--edge);border-radius:6px;text-align:center;padding:5px 2px}
+.stat b{display:block;font:700 16px monospace}.stat span{font-size:10px;color:var(--dim)}
+#meters{display:flex;gap:5px;margin-top:7px}.meter{flex:1;height:5px;background:#292936;border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;width:50%;background:var(--gold)}
+#log{padding:14px 14px 180px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:9px;padding:13px;animation:in .25s ease}
+.card h3{font-size:14px;color:var(--gold);margin-bottom:7px;border-bottom:1px dashed var(--edge);padding-bottom:4px}
+.card p{font-size:14px;color:#d1d1d7;margin:5px 0}.card .meta{font-size:11px;color:var(--dim)}
+.card.crisis{border-color:#73302b}.card.crisis h3{color:#ff7969}
+.card.good{border-color:#2f6337}.card.good h3{color:#75d681}
+.card.bad{border-color:#67302c}.card.bad h3{color:#ff8172}
+.card.info{border-color:#39446b}
+.tags{margin-top:8px}.tag{display:inline-block;font-size:10px;padding:2px 6px;border:1px solid var(--edge);border-radius:4px;color:var(--blue);margin:2px}
+#panel{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;background:rgba(26,26,36,.97);border-top:1px solid var(--edge);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:30;backdrop-filter:blur(10px)}
+button{width:100%;padding:11px;margin:4px 0;background:#242436;color:var(--text);border:1px solid var(--edge);border-radius:7px;text-align:left;font-size:13px;cursor:pointer}
+button:hover{border-color:var(--gold);background:#2c2c42}button.danger{color:#ff9588;border-color:#65302c}
+button small{display:block;color:var(--dim);font-size:10px;margin-top:3px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:6px}.row button{text-align:center}
+@keyframes in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:380px){.grid{gap:3px}.stat b{font-size:14px}.stat span{font-size:9px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="status">
+  <div class="head"><div class="name" id="name">—</div><div class="date" id="date">—</div></div>
+  <div class="grid">
+    <div class="stat"><b id="wealth">0</b><span>財力</span></div>
+    <div class="stat"><b id="charm">0</b><span>吸引力</span></div>
+    <div class="stat"><b id="eq">0</b><span>情商</span></div>
+    <div class="stat"><b id="power">0</b><span>權力</span></div>
+    <div class="stat"><b id="energy">0</b><span>精力</span></div>
+  </div>
+  <div id="meters"><div class="meter"><i id="energyBar"></i></div><div class="meter"><i id="stressBar"></i></div></div>
+</header>
+<main id="log"></main>
+<section id="panel"></section>
+</div>
+<script>
+"use strict";
+
+/* =========================
+   LovEmber：餘溫 v1.0
+   單檔、無外部依賴。
+   核心：時間／五維屬性／三名角色／關係／事件／特質／結局／存檔
+========================= */
+
+const SAVE_KEY="lovember_save_v1";
+const MAX=100;
+let S=null;
+let eventLock=false;
+
+const $=id=>document.getElementById(id);
+const clamp=(n,a=0,b=100)=>Math.max(a,Math.min(b,n));
+
+/* ---------- 亂數：可重現 ---------- */
+function hashSeed(str){
+  let h=2166136261;
+  for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}
+  return h>>>0;
+}
+function rnd(){
+  S.rng=(Math.imul(S.rng,1664525)+1013904223)>>>0;
+  return S.rng/4294967296;
+}
+const chance=p=>rnd()*100<p;
+
+/* ---------- 初始狀態 ---------- */
+function newGame(name="林克"){
+  return {
+    name, age:24, year:2026, month:8, day:12, weekday:3,
+    stage:"社會新鮮人", rng:hashSeed("LovEmber_Alpha"),
+    stats:{wealth:30,charm:50,eq:45,power:20,energy:100},
+    stress:10, actions:0, flags:{}, traits:[],
+    love:{
+      "王詠恩":{intimacy:65,lust:20,status:"青梅竹馬",trust:60},
+      "許昀熙":{intimacy:40,lust:60,status:"前任",trust:35},
+      "周依潔":{intimacy:10,lust:40,status:"上司",trust:20}
+    },
+    history:[], ending:null
+  };
+}
+
+/* ---------- UI ---------- */
+function render(){
+  $("name").textContent=S.name;
+  $("date").textContent=`${S.year}/${String(S.month).padStart(2,"0")}/${String(S.day).padStart(2,"0")}｜${S.stage}`;
+  for(const k of ["wealth","charm","eq","power","energy"]) $(k).textContent=Math.round(S.stats[k]);
+  $("energyBar").style.width=S.stats.energy+"%";
+  $("stressBar").style.width=S.stress+"%";
+}
+function card(type,title,text,tags=[]){
+  const d=document.createElement("article");d.className="card "+type;
+  d.innerHTML=`<h3>${title}</h3><p>${text}</p>${tags.length?`<div class="tags">${tags.map(x=>`<span class="tag">${x}</span>`).join("")}</div>`:""}`;
+  $("log").appendChild(d);
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+  S.history.push({type,title,text});
+}
+function choices(arr){
+  const p=$("panel");p.innerHTML="";
+  arr.forEach(o=>{
+    const b=document.createElement("button");
+    if(o.danger)b.className="danger";
+    b.innerHTML=`${o.text}<small>${o.desc||""}</small>`;
+    b.onclick=()=>{
+      if(eventLock)return;
+      eventLock=true;p.innerHTML="";
+      try{o.action()}finally{render();eventLock=false}
+    };
+    p.appendChild(b);
+  });
+}
+function menuButtons(){
+  const p=$("panel");p.innerHTML="";
+  const r=document.createElement("div");r.className="row";
+  for(const [label,fn] of [["查看關係",showRelations],["查看特質",showTraits],["存檔",saveGame],["讀檔",loadGame]]){
+    const b=document.createElement("button");b.textContent=label;b.onclick=fn;r.appendChild(b)
+  }
+  p.appendChild(r);
+}
+
+/* ---------- 數值 ---------- */
+function stat(k,v){
+  const old=S.stats[k];S.stats[k]=clamp(old+v);
+  const n=v>=0?"+":"";
+  return `${kName(k)} ${n}${v}`;
+}
+function kName(k){return {wealth:"財力",charm:"吸引力",eq:"情商",power:"權力",energy:"精力"}[k]||k}
+function rel(w,k,v){
+  const r=S.love[w];r[k]=clamp(r[k]+v);
+}
+function trait(t){
+  if(!S.traits.includes(t)){S.traits.push(t);return true}
+  return false;
+}
+function consume(n){S.stats.energy=clamp(S.stats.energy-n)}
+function advance(days=1){
+  for(let i=0;i<days;i++){
+    S.day++;S.weekday=(S.weekday+1)%7;
+    const md=[31,28,31,30,31,30,31,31,30,31,30,31];
+    if(S.day>md[S.month-1]){S.day=1;S.month++;if(S.month>12){S.month=1;S.year++;S.age++}}
+  }
+  S.actions++;
+  if(S.stats.energy<35)S.stress=clamp(S.stress+5);
+  else S.stress=clamp(S.stress-2);
+  if(S.stats.energy<15)S.stage="過勞邊緣";
+  else if(S.stats.wealth>=70)S.stage="資產累積期";
+  else if(S.stats.power>=60)S.stage="職涯上升期";
+  else S.stage="社會新鮮人";
+}
+
+/* ---------- 開始 ---------- */
+function start(){
+  const old=localStorage.getItem(SAVE_KEY);
+  if(old){
+    card("info","LovEmber：餘溫","一段關係的價值，不在於每一次都跨過界線，而在於你知道跨過去之後要承擔什麼。");
+    choices([
+      {text:"開始新人生",desc:"建立新的 2026 年存檔",action:()=>{S=newGame(prompt("主角名字？","林克")||"林克");boot()}},
+      {text:"讀取舊存檔",desc:"延續上次的人生",action:()=>{if(!loadGame())boot()}}
+    ]);
+  }else{
+    S=newGame(prompt("主角名字？","林克")||"林克");boot();
+  }
+}
+function boot(){
+  $("log").innerHTML="";render();
+  card("info","遊戲開始",`${S.name}，2026 年的城市生活正式開始。你有五項核心資源：財力、吸引力、情商、權力、精力。`);
+  setTimeout(eventHub,350);
+}
+
+/* ---------- 主事件 ---------- */
+function eventHub(){
+  if(S.ending){endingScreen();return}
+  const r=S.rng%10;
+  if(S.actions===0) return eventMidnight();
+  if(S.actions%7===0 && S.stats.energy<30)return eventBurnout();
+  if(S.actions%5===0 && S.love["許昀熙"].status==="前任")return eventYunxi();
+  if(S.actions%4===0 && S.love["周依潔"].status==="上司")return eventBoss();
+  if(S.actions%3===0)return eventCareer();
+  return eventDaily();
+}
+
+/* ---------- 事件：王詠恩 ---------- */
+function eventMidnight(){
+  card("crisis","深夜臨界點：朋友以上",
+`剛結束一場糟糕的加班，王詠恩陪你在租屋處客廳喝啤酒。她一邊罵你，一邊遞給你溫水。指尖碰到的瞬間，熟稔的玩笑突然停了。
+「幹嘛啦？」她沒有把手抽走。「我們是兄弟欸。」`,
+["王詠恩","青梅竹馬"]);
+  choices([
+    {text:"吻下去（衝動越界）",danger:true,desc:"精力 -20；慾望上升，但關係進入高風險區",action:()=>{
+      consume(20);rel("王詠恩","lust",40);rel("王詠恩","trust",-5);
+      card("info","越界","你吻了上去。十幾年的防線在酒精與孤獨裡崩塌。這不是結局，而是談判的開始。");
+      advance(1);eventDTR();
+    }},
+    {text:"抽回手，把頭靠在她肩上",desc:"情商 +10；親密度 +10",action:()=>{
+      stat("eq",10);rel("王詠恩","intimacy",10);rel("王詠恩","trust",8);
+      card("good","溫柔的克制","你沒有把一個曖昧瞬間變成既成事實。她拍拍你的頭。某些關係，留白本身就是選擇。");
+      advance(1);eventHub();
+    }}
+  ]);
+}
+function eventDTR(){
+  card("crisis","清晨的對決（DTR）",
+`她坐在床沿，沒有回頭。「昨晚……你把我當成什麼？是積壓太久找個熟人宣洩，還是你真的有那麼一刻，把我當成女朋友？」`);
+  const a=[];
+  if(S.stats.eq>=50)a.push({text:"「我很清醒，我們在一起，好嗎？」",desc:"情商達標；建立排他性關係",action:()=>{
+    S.love["王詠恩"].status="正式戀人";rel("王詠恩","intimacy",20);rel("王詠恩","trust",20);trait("穩定的後盾");
+    card("good","正式戀人","她轉身看著你：「如果你今天敢說是酒精的作用，我真的會跟你斷交。」");
+    advance(1);eventHub();
+  }});
+  else a.push({text:"「我很清醒，我們在一起，好嗎？」（情商不足）",danger:true,desc:"情商 < 50；容易被判定為場面話",action:()=>{
+    S.love["王詠恩"].status="閨中密友";rel("王詠恩","intimacy",-10);
+    card("bad","弄巧成拙","她冷笑：「你連看著我的眼睛說話都不敢。」");
+    advance(1);eventHub();
+  }});
+  a.push(
+    {text:"「昨晚大家都失控了，先別急著定義。」",desc:"保留自由；親密度 -30",action:()=>{
+      rel("王詠恩","intimacy",-30);S.love["王詠恩"].status="閨中密友";trait("遺憾之痛");
+      card("bad","退回朋友","她把期待收了回去。你保住了自由，也失去了一種可能。");
+      advance(1);eventHub();
+    }},
+    {text:"「我們都是成年人了，昨晚很美好，但還是好朋友。」",danger:true,desc:"轉為 FWB；永久封鎖戀愛路線",action:()=>{
+      rel("王詠恩","intimacy",-65);S.love["王詠恩"].status="FWB";trait("深夜召喚");
+      card("info","純粹肉體","她平靜地說：「這樣挺好的，以後大家都不用有負擔。」這句話的問題是：負擔通常不會因為改名而消失。");
+      advance(1);eventHub();
+    }}
+  );
+  choices(a);
+}
+
+/* ---------- 事件：許昀熙 ---------- */
+function eventYunxi(){
+  card("info","前任來電",
+`許昀熙在晚上十點傳來訊息：「最近過得怎樣？」沒有寒暄，沒有目的，卻偏偏是最危險的開場。你們曾經知道彼此最柔軟的地方。`);
+  choices([
+    {text:"認真約她見面",desc:"情商 +5；可能重建信任",action:()=>{
+      consume(10);stat("eq",5);rel("許昀熙","trust",15);rel("許昀熙","intimacy",15);
+      if(S.love["許昀熙"].intimacy>=55){S.love["許昀熙"].status="重新交往";trait("舊愛重建")}
+      card("good","把舊帳攤在桌上","你們沒有假裝過去不存在。真正的復合不是把時鐘撥回去，而是重新談一次契約。");
+      advance(1);eventHub();
+    }},
+    {text:"禮貌回覆，不單獨見面",desc:"穩定；壓力 -5",action:()=>{
+      S.stress=clamp(S.stress-5);rel("許昀熙","trust",5);
+      card("info","保持距離","你沒有把懷舊誤認成愛情。");
+      advance(1);eventHub();
+    }},
+    {text:"「我現在有伴了。」",desc:"若已有戀人，信任大幅提升",action:()=>{
+      rel("許昀熙","trust",S.love["王詠恩"].status==="正式戀人"?15:0);
+      card("info","清楚的答案","你沒有留下模糊地帶。成年人最昂貴的奢侈，有時只是清楚。");
+      advance(1);eventHub();
+    }}
+  ]);
+}
+
+/* ---------- 事件：上司 ---------- */
+function eventBoss(){
+  card("crisis","上司的邀約",
+`周依潔在下班前把你留下：「這個專案做得不錯。週五晚上，有沒有空一起吃飯？」她的語氣沒有越界，但權力差距本身就是問題。`);
+  choices([
+    {text:"接受，並把界線說清楚",desc:"權力 +5；情商 +5；風險降低",action:()=>{
+      stat("power",5);stat("eq",5);rel("周依潔","trust",10);
+      card("good","有界線的靠近","你接受晚餐，但明確表示工作關係不能拿來交換私人關係。她反而對你多了幾分尊重。");
+      advance(2);eventHub();
+    }},
+    {text:"拒絕私人邀約，改約工作時間",desc:"權力 +3；魅力不變",action:()=>{
+      stat("power",3);rel("周依潔","trust",8);
+      card("info","專業優先","你沒有把職場機會與情感機會混成一張牌。");
+      advance(1);eventHub();
+    }},
+    {text:"順勢曖昧",danger:true,desc:"吸引力 +10；職場風險大幅上升",action:()=>{
+      stat("charm",10);S.stress=clamp(S.stress+15);rel("周依潔","intimacy",20);
+      S.flags.officeRisk=true;
+      card("bad","灰色地帶","曖昧確實有效，但職場的權力結構不會因為兩個人都心動就消失。");
+      advance(1);eventHub();
+    }}
+  ]);
+}
+
+/* ---------- 事件：職涯 ---------- */
+function eventCareer(){
+  card("info","職涯岔路","公司準備把一個關鍵專案交給你。這不是浪漫事件，卻會直接改變你之後能不能選擇浪漫。");
+  choices([
+    {text:"接下來，拼一次",desc:"財力 +8、權力 +8、精力 -25",action:()=>{
+      stat("wealth",8);stat("power",8);consume(25);S.stress=clamp(S.stress+8);
+      card("good","向上攀爬","你接下專案。錢與話語權開始增加，但時間不再免費。");
+      advance(7);eventHub();
+    }},
+    {text:"拒絕升遷誘惑，保留生活",desc:"情商 +5、精力 +15",action:()=>{
+      stat("eq",5);stat("energy",15);S.stress=clamp(S.stress-8);
+      card("good","把人生留一點給自己","你拒絕把所有價值換算成職稱。");
+      advance(7);eventHub();
+    }},
+    {text:"找盟友共同承擔",desc:"權力 +4、情商 +4、精力 -10",action:()=>{
+      stat("power",4);stat("eq",4);consume(10);
+      card("good","不是所有仗都要一個人打","你開始建立合作網。權力不只來自職稱，也來自別人願意和你一起做事。");
+      advance(7);eventHub();
+    }}
+  ]);
+}
+
+/* ---------- 日常 ---------- */
+function eventDaily(){
+  card("info","普通的一天","沒有重大事件。這其實是人生最常見的狀態：你必須自己決定今天值得把什麼資源花掉。");
+  choices([
+    {text:"工作與理財",desc:"財力 +4；精力 -10",action:()=>{
+      stat("wealth",4);consume(10);advance(2);eventHub();
+    }},
+    {text:"社交與形象",desc:"吸引力 +4；精力 -8",action:()=>{
+      stat("charm",4);consume(8);advance(2);eventHub();
+    }},
+    {text:"陪伴重要的人",desc:"情商 +4；隨機提升一段關係",action:()=>{
+      stat("eq",4);const names=Object.keys(S.love);const n=names[Math.floor(rnd()*names.length)];
+      rel(n,"intimacy",8);rel(n,"trust",4);advance(1);card("good","有人記得你","你把一個晚上交給別人。人生的複利，有些無法記在銀行帳戶裡。");eventHub();
+    }},
+    {text:"休息",desc:"精力 +25；壓力下降",action:()=>{
+      stat("energy",25);S.stress=clamp(S.stress-15);advance(1);eventHub();
+    }}
+  ]);
+}
+
+/* ---------- 過勞 ---------- */
+function eventBurnout(){
+  card("crisis","精力見底","你發現自己已經開始把所有人都當成待辦事項。這不是效率，而是系統故障。");
+  choices([
+    {text:"立刻休息",desc:"精力 +40；壓力 -25",action:()=>{
+      stat("energy",40);S.stress=clamp(S.stress-25);advance(2);eventHub();
+    }},
+    {text:"硬撐",danger:true,desc:"財力 +8；精力 -15；壓力 +20",action:()=>{
+      stat("wealth",8);consume(15);S.stress=clamp(S.stress+20);
+      if(S.stress>=90){S.flags.breakdown=true;card("bad","系統警報","你賺到了錢，卻開始失去控制感。");}
+      advance(3);eventHub();
+    }}
+  ]);
+}
+
+/* ---------- 關係／特質 ---------- */
+function showRelations(){
+  $("panel").innerHTML="";
+  for(const n of Object.keys(S.love)){
+    const r=S.love[n];
+    card("info",n,`狀態：${r.status}｜親密 ${r.intimacy}｜信任 ${r.trust}｜慾望 ${r.lust}`);
+  }
+  menuButtons();
+}
+function showTraits(){
+  $("panel").innerHTML="";
+  card("info","目前特質",S.traits.length?S.traits.join("、"):"目前沒有特殊特質。");
+  menuButtons();
+}
+
+/* ---------- 結局 ---------- */
+function evaluateEnding(){
+  const w=S.love["王詠恩"],x=S.love["許昀熙"],b=S.love["周依潔"];
+  if(S.flags.breakdown)return ["過勞結局","你得到了一部分世俗意義上的成功，但身體替你按下了停止鍵。"];
+  if(w.status==="正式戀人" && w.trust>=70 && w.intimacy>=70)return ["餘溫成火","你們沒有因為跨過界線而失去多年友情，反而開始建立新的關係。真正困難的不是心動，是之後每天的選擇。"];
+  if(x.status==="重新交往" && x.trust>=55)return ["第二次相愛","你沒有回到過去，而是帶著兩個人的錯誤重新簽了一份契約。"];
+  if(b.intimacy>=45 && S.flags.officeRisk)return ["灰色地帶","你贏得了一段刺激的關係，也把職涯風險一起帶回家。"];
+  if(S.stats.wealth>=80 && S.stats.power>=70)return ["自由的價格","你累積了足夠的財力與權力，終於可以選擇自己要過什麼生活。代價是你錯過了不少無法延期的人。"];
+  if(S.stats.eq>=80 && S.stats.energy>=60)return ["成熟的大人","你沒有攻略任何人。你只是逐漸成為一個能承擔自己選擇的人。這反而是最難的結局。"];
+  if(S.stats.charm>=80)return ["萬人迷的空房間","你很容易讓人喜歡，卻沒有真正決定要把哪一段關係留下來。"];
+  return ["未完的人生","沒有任何一個數值足以替你決定人生。故事暫時停在這裡，但沒有真正結束。"];
+}
+function endingScreen(){
+  if(!S.ending)S.ending=evaluateEnding();
+  card("crisis",S.ending[0],S.ending[1],["結局","LovEmber"]);
+  choices([
+    {text:"重新開始",desc:"保留目前瀏覽器中的舊存檔",action:()=>{
+      const name=S.name;S=newGame(name);$("log").innerHTML="";render();card("info","New Game",`${name}，第二次人生開始。`);eventMidnight();
+    }},
+    {text:"存檔並返回",desc:"保存目前結局",action:()=>{saveGame();menuButtons()}}
+  ]);
+}
+
+/* ---------- 存檔 ---------- */
+function saveGame(){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));card("good","已存檔","目前人生狀態已保存到此瀏覽器。");}
+  catch(e){card("bad","存檔失敗","瀏覽器阻止了本機儲存。")}
+  menuButtons();
+}
+function loadGame(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
+    S=JSON.parse(raw);$("log").innerHTML="";render();
+    card("good","讀檔成功",`已恢復 ${S.name} 的人生進度。`);
+    if(S.ending)endingScreen();else eventHub();
+    return true;
+  }catch(e){card("bad","讀檔失敗","存檔格式無法讀取。");return false}
+}
+
+window.addEventListener("load",start);
+</script>
+</body>
+</html>
