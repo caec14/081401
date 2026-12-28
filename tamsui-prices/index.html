@@ -11,7 +11,44 @@ table,tbody,tfoot{display:block}thead{display:none}tr{display:grid;grid-template
 </style><main><header><div><b>新北市淡水區</b><span>2026 / 12 / 28　首期</span></div><h1>淡水生活物價月報</h1><p>這次先記下同一組商品各買一份要花多少錢。下期以相同規格比較，另列新增六項與全聯、好市多的價格。</p></header>
 <div class=summary><div><small>11 項售價合計</small><strong>2,084 元</strong></div><div><small>原價合計</small><strong>2,328 元</strong></div><div><small>本次折扣</small><strong>244 元</strong></div></div>
 <p>三好米省 84 元，橄欖油省 160 元。若下期只是兩項特價結束，買齊這 11 項就會多付 11.7%，即使原價完全沒變。</p>
-<section id="live-prices"><h2>自動更新的商品價格</h2><p>萬家福線上單件售價，每月 28 日上午約 9 點（台灣時間）查詢。網頁公開，立即更新需登入 GitHub，開啟下方連結，選擇「Run workflow」執行。完成後請重新整理網頁。</p><p><a href="https://github.com/caec14/081401/actions/workflows/tamsui-prices.yml">立即更新物價（GitHub Actions）</a></p><p id="update-status">正在讀取價格…</p><div class="scroll"><table><thead><tr><th>商品</th><th>規格以商品頁為準</th><th>售價（元）</th><th>查價時間</th></tr></thead><tbody id="live-body"></tbody></table></div><p>本區顯示可自動查詢的 14 項萬家福商品。若查價失敗會保留上次成功價格並標示失敗。以下首期表格為 2026 年 12 月 28 日的歷史紀錄，供比較使用。</p><p>三好關山米 5 公斤、Prego 螺旋麵、台農洗選蛋、真鱈、油價、餐點及其他通路價格，目前尚無已驗證的自動資料來源，請參考下方歷史資料或各來源官網。</p></section>
+<style>
+.add-panel{background:white;border:1px solid #d4e0db;border-radius:10px;padding:18px}
+.add-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.add-panel label{display:block;font-weight:bold;font-size:14px;margin-bottom:5px}
+.add-panel input,.add-panel select{width:100%;font:inherit;padding:10px;border:1px solid #a9c3b9;border-radius:7px;background:white;color:#203b3a}
+.add-panel button{font:inherit;background:#116856;color:white;border:0;border-radius:7px;padding:9px 15px;margin:12px 8px 0 0;cursor:pointer}
+.add-panel button.secondary{background:#e5eee8;color:#16594f}
+#saved-items{padding:0;list-style:none}#saved-items li{padding:12px 0;border-bottom:1px solid #dce7df;overflow-wrap:anywhere}#saved-items li button{font-size:14px;padding:5px 10px;margin:5px 8px 0 0}
+#form-feedback{min-height:1.5em}
+@media(max-width:600px){.add-grid{grid-template-columns:1fr}}
+</style>
+<section id="search-and-save"><h2>新增商品與查書價</h2><p>輸入商品名稱、書名或 ISBN，選擇通路後開啟搜尋。收藏存在此裝置的瀏覽器，清除瀏覽資料或換手機後可能消失。</p>
+<div class="add-panel">
+<form id="search-form"><div class="add-grid"><div><label for="item-name">商品名稱、書名或 ISBN</label><input id="item-name" maxlength="100" required placeholder="例如 三好米、原子習慣"></div><div><label for="item-store">查詢通路</label><select id="item-store"><option value="uni">萬家福</option><option value="costco">Costco 好市多</option><option value="px">全聯全電商</option><option value="books">博客來</option><option value="eslite">誠品線上</option><option value="kingstone">金石堂</option></select></div></div>
+<button type="submit">搜尋價格</button><button type="button" id="save-item" class="secondary">加入我的清單</button></form><p id="form-feedback" aria-live="polite"></p><h3>我的清單</h3><ul id="saved-items"></ul>
+<p>搜尋結果由各通路提供，請在通路網站確認規格、庫存及售價。書籍搜尋可輸入 ISBN 比較不同版本。</p>
+<p><strong>加入萬家福每月自動查價</strong>　先搜尋並開啟商品頁，從網址複製 13 位數商品編號。接著<a href="https://github.com/caec14/081401/actions/workflows/tamsui-prices.yml" target="_blank" rel="noopener">開啟 GitHub 更新物價</a>，登入後按 Run workflow，在商品名稱與編號欄位輸入資料，再按 Run workflow。更新完成後重新整理本頁。限萬家福，最多新增 30 項。</p><p>其他通路與書籍目前提供搜尋和收藏，不會自動擷取或更新價格。</p>
+</div></section>
+<script>
+(() => {
+ const stores={
+ uni:{name:'萬家福',url:q=>'https://online.uni-prosperity.com.tw/zh/search/?q='+encodeURIComponent(q)},
+ costco:{name:'Costco 好市多',url:q=>'https://www.costco.com.tw/search?text='+encodeURIComponent(q)},
+ px:{name:'全聯全電商',url:q=>'https://pxbox.es.pxmart.com.tw/search?keyword='+encodeURIComponent(q)},
+ books:{name:'博客來',url:q=>'https://search.books.com.tw/search/query/key/'+encodeURIComponent(q)+'/cat/all'},
+ eslite:{name:'誠品線上',url:q=>'https://www.eslite.com/Search?keyword='+encodeURIComponent(q)},
+ kingstone:{name:'金石堂',url:q=>'https://www.kingstone.com.tw/search/search?keyword='+encodeURIComponent(q)}
+ };
+ const name=document.getElementById('item-name'),store=document.getElementById('item-store'),list=document.getElementById('saved-items'),feedback=document.getElementById('form-feedback'),key='tamsui-saved-items-v1';
+ const load=()=>{try {const x=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(x)?x.filter(v=>v&&typeof v.name==='string'&&stores[v.store]):[]}catch{return []}};
+ const persist=items=>{try {localStorage.setItem(key,JSON.stringify(items));return true}catch{feedback.textContent='無法儲存，請檢查瀏覽器的儲存設定。';return false}};
+ const render=()=>{list.replaceChildren();const items=load();if(!items.length){const li=document.createElement('li');li.textContent='目前沒有收藏。';list.append(li);return}items.forEach((v,i)=>{const li=document.createElement('li'),link=document.createElement('a'),button=document.createElement('button');link.href=stores[v.store].url(v.name);link.target='_blank';link.rel='noopener';link.textContent=v.name+'｜'+stores[v.store].name;button.type='button';button.className='secondary';button.textContent='刪除';button.addEventListener('click',()=>{const next=load();next.splice(i,1);if(persist(next)){render();feedback.textContent='已刪除收藏。'}});li.append(link,document.createElement('br'),button);list.append(li)})};
+ document.getElementById('search-form').addEventListener('submit',event=>{event.preventDefault();const q=name.value.trim();if(q)window.open(stores[store.value].url(q),'_blank','noopener')});
+ document.getElementById('save-item').addEventListener('click',()=>{const q=name.value.trim();if(!q){feedback.textContent='請先輸入商品名稱或書名。';return}const items=load();if(items.some(v=>v.name===q&&v.store===store.value)){feedback.textContent='這個商品已在清單中。';return}items.push({name:q,store:store.value});if(persist(items)){feedback.textContent='已加入此裝置的清單。';render()}});
+ render();
+})();
+</script>
+<section id="live-prices"><h2>自動更新的商品價格</h2><p>萬家福線上單件售價，每月 28 日上午約 9 點（台灣時間）查詢。網頁公開，立即更新需登入 GitHub，開啟下方連結，選擇「Run workflow」執行。完成後請重新整理網頁。</p><p><a href="https://github.com/caec14/081401/actions/workflows/tamsui-prices.yml">立即更新物價（GitHub Actions）</a></p><p id="update-status">正在讀取價格…</p><div class="scroll"><table><thead><tr><th>商品</th><th>規格以商品頁為準</th><th>售價（元）</th><th>查價時間</th></tr></thead><tbody id="live-body"></tbody></table></div><p>本區顯示可自動查詢的萬家福商品。若查價失敗會保留上次成功價格並標示失敗。以下首期表格為 2026 年 12 月 28 日的歷史紀錄，供比較使用。</p><p>三好關山米 5 公斤、Prego 螺旋麵、台農洗選蛋、真鱈、油價、餐點及其他通路價格，目前尚無已驗證的自動資料來源，請參考下方歷史資料或各來源官網。</p></section>
 <script>
 (async () => {
  const status = document.getElementById('update-status'), body = document.getElementById('live-body');
@@ -19,7 +56,7 @@ table,tbody,tfoot{display:block}thead{display:none}tr{display:grid;grid-template
   const response = await fetch('./prices.json?time=' + Date.now(), {cache:'no-store'});
   if (!response.ok) throw new Error('無法讀取價格資料');
   const data = await response.json();
-  status.textContent = '最近查詢 ' + data.last_attempt.replace('T',' ').slice(0,19) + '（台灣時間），成功 ' + data.successful_count + ' / 14 項';
+  status.textContent = '最近查詢 ' + data.last_attempt.replace('T',' ').slice(0,19) + '（台灣時間），成功 ' + data.successful_count + ' / ' + (data.total_count || 14) + ' 項';
   for (const item of Object.values(data.items)) {
    const row = document.createElement('tr');
    const title = document.createElement('th'); title.scope='row';
