@@ -64,6 +64,12 @@ for label,pid in items:
   if 'OutOfStock' in offers.get('availability',''): raise ValueError('商品缺貨')
   price=float(offers['price'])
   if offers.get('priceCurrency')!='TWD' or not 0<price<100000:raise ValueError('價格或幣別不符')
+  # Keep the last successful observation separately, including within the same month.
+  if rec.get('price') is not None and rec.get('checked_at'):
+   rec['previous_observation']={'price':rec['price'],'checked_at':rec['checked_at'],'product_name':rec.get('product_name','')}
+   old_month=rec['checked_at'][:7]
+   rec.setdefault('monthly_history',{}).setdefault(old_month,rec['previous_observation'].copy())
+  rec.setdefault('monthly_history',{})[now[:7]]={'price':price,'checked_at':now,'product_name':product.get('name','')}
   rec.update(label=label,price=price,checked_at=now,source=url,status='ok',product_name=product.get('name',''))
   rec.pop('error',None);good+=1
  except Exception as exc:
