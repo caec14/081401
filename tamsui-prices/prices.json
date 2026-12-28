@@ -1,0 +1,118 @@
+{
+  "items": {
+    "1451005000101": {
+      "label": "白米",
+      "price": 215.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/1451005000101.html",
+      "status": "ok",
+      "product_name": "三好履歷契作有身分證米(圓一)3Kg"
+    },
+    "2200005800101": {
+      "label": "大陸妹",
+      "price": 29.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2200005800101.html",
+      "status": "ok",
+      "product_name": "履歷福山萵苣(每包約250公克±10%)"
+    },
+    "2410009700101": {
+      "label": "豬里肌",
+      "price": 145.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2410009700101.html",
+      "status": "ok",
+      "product_name": "嚴選冷藏台灣豬里肌肉片330g-貼體包裝※因配送關係實際到貨效期約2-3天"
+    },
+    "2103124800101": {
+      "label": "台灣鯛",
+      "price": 139.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2103124800101.html",
+      "status": "ok",
+      "product_name": "冷藏台灣鯛魚片(每盒約200g/1片)貼體包裝※因配送關係實際到貨效期約1天"
+    },
+    "2103115100101": {
+      "label": "鮭魚",
+      "price": 369.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2103115100101.html",
+      "status": "ok",
+      "product_name": "冷凍智利鮭魚切片(每包約500克±10%(含冰率20%))"
+    },
+    "1220104000101": {
+      "label": "衛生紙",
+      "price": 195.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/1220104000101.html",
+      "status": "ok",
+      "product_name": "UNIDESIGN抽取式衛生紙輕巧包120抽*20包"
+    },
+    "1461290200101": {
+      "label": "橄欖油",
+      "price": 439.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/1461290200101.html",
+      "status": "ok",
+      "product_name": "Costa dOro特級冷壓初榨橄欖油1L"
+    },
+    "1501005400101": {
+      "label": "牛奶",
+      "price": 166.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/1501005400101.html",
+      "status": "ok",
+      "product_name": "瑞穗鮮乳-全脂1858ml※實際到貨效期約4天以上"
+    },
+    "2300002300101": {
+      "label": "麵包",
+      "price": 48.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2300002300101.html",
+      "status": "ok",
+      "product_name": "白吐司-半條(AA無添加驗證：100%無添加)※因配送關係實際到貨效期約1天"
+    },
+    "2212000500104": {
+      "label": "蘋果",
+      "price": 220.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2212000500104.html",
+      "status": "ok",
+      "product_name": "富士蘋果#64 (每粒約300克/4入)"
+    },
+    "2217018200101": {
+      "label": "香蕉",
+      "price": 119.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2217018200101.html",
+      "status": "ok",
+      "product_name": "履歷香蕉 (每袋約1公斤)"
+    },
+    "2203117000101": {
+      "label": "青蔥",
+      "price": 49.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2203117000101.html",
+      "status": "ok",
+      "product_name": "履歷青蔥(每袋約200克±10%)"
+    },
+    "2203014500101": {
+      "label": "老薑",
+      "price": 88.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2203014500101.html",
+      "status": "ok",
+      "product_name": "履歷老薑300g"
+    },
+    "2203018000101": {
+      "label": "蒜頭",
+      "price": 168.0,
+      "checked_at": "2026-12-28T13:07:25+08:00",
+      "source": "https://online.uni-prosperity.com.tw/zh/2203018000101.html",
+      "status": "ok",
+      "product_name": "履歷蒜頭600g/袋"
+    }
+  },
+  "last_attempt": "2026-12-28T13:07:25+08:00",
+  "successful_count": 14
+}
