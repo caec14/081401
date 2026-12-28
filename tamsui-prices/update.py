@@ -1,4 +1,4 @@
-import json, re, urllib.request, datetime, pathlib, sys
+import json, re, urllib.request, datetime, pathlib, sys, os
 from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
@@ -32,6 +32,18 @@ def request(url):
 path=ROOT/'prices.json'
 try: data=json.loads(path.read_text())
 except (OSError,ValueError): data={'items':{}}
+custom=data.setdefault('custom_items', {})
+new_id=os.environ.get('ITEM_ID','').strip()
+new_name=os.environ.get('ITEM_NAME','').strip()
+if new_id or new_name:
+ if not re.fullmatch(r'[0-9]{13}',new_id) or not 1 <= len(new_name) <= 40:
+  raise ValueError('新增商品需提供 13 位數商品編號及 1 至 40 字的名稱')
+ if new_id in dict((pid,label) for label,pid in items):
+  raise ValueError('商品已在固定清單中')
+ if new_id not in custom and len(custom)>=30:
+  raise ValueError('自訂商品已達 30 項上限')
+ custom[new_id]=new_name
+items += [(name,pid) for pid,name in custom.items()]
 now=datetime.datetime.now(ZoneInfo('Asia/Taipei')).isoformat(timespec='seconds')
 data['last_attempt']=now
 good=0
@@ -59,5 +71,6 @@ for label,pid in items:
  data['items'][pid]=rec
  print(label,rec['status'],rec.get('price','無'))
 data['successful_count']=good
+data['total_count']=len(items)
 path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 if good==0: print('全部資料來源查詢失敗',file=sys.stderr)
