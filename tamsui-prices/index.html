@@ -11,6 +11,27 @@ table,tbody,tfoot{display:block}thead{display:none}tr{display:grid;grid-template
 </style><main><header><div><b>新北市淡水區</b><span>2026 / 12 / 28　首期</span></div><h1>淡水生活物價月報</h1><p>這次先記下同一組商品各買一份要花多少錢。下期以相同規格比較，另列新增六項與全聯、好市多的價格。</p></header>
 <div class=summary><div><small>11 項售價合計</small><strong>2,084 元</strong></div><div><small>原價合計</small><strong>2,328 元</strong></div><div><small>本次折扣</small><strong>244 元</strong></div></div>
 <p>三好米省 84 元，橄欖油省 160 元。若下期只是兩項特價結束，買齊這 11 項就會多付 11.7%，即使原價完全沒變。</p>
+<section id="live-prices"><h2>自動更新的商品價格</h2><p>萬家福線上單件售價，每月 28 日上午約 9 點（台灣時間）查詢。網頁公開，立即更新需登入 GitHub，開啟下方連結，選擇「Run workflow」執行。完成後請重新整理網頁。</p><p><a href="https://github.com/caec14/081401/actions/workflows/tamsui-prices.yml">立即更新物價（GitHub Actions）</a></p><p id="update-status">正在讀取價格…</p><div class="scroll"><table><thead><tr><th>商品</th><th>規格以商品頁為準</th><th>售價（元）</th><th>查價時間</th></tr></thead><tbody id="live-body"></tbody></table></div><p>本區顯示可自動查詢的 14 項萬家福商品。若查價失敗會保留上次成功價格並標示失敗。以下首期表格為 2026 年 12 月 28 日的歷史紀錄，供比較使用。</p><p>三好關山米 5 公斤、Prego 螺旋麵、台農洗選蛋、真鱈、油價、餐點及其他通路價格，目前尚無已驗證的自動資料來源，請參考下方歷史資料或各來源官網。</p></section>
+<script>
+(async () => {
+ const status = document.getElementById('update-status'), body = document.getElementById('live-body');
+ try {
+  const response = await fetch('./prices.json?time=' + Date.now(), {cache:'no-store'});
+  if (!response.ok) throw new Error('無法讀取價格資料');
+  const data = await response.json();
+  status.textContent = '最近查詢 ' + data.last_attempt.replace('T',' ').slice(0,19) + '（台灣時間），成功 ' + data.successful_count + ' / 14 項';
+  for (const item of Object.values(data.items)) {
+   const row = document.createElement('tr');
+   const title = document.createElement('th'); title.scope='row';
+   const link = document.createElement('a'); link.href=item.source; link.textContent=item.label; link.target='_blank'; link.rel='noopener'; title.append(link); row.append(title);
+   for (const value of [item.product_name || '待確認', item.price == null ? '待確認' : String(item.price), (item.checked_at ? item.checked_at.replace('T',' ').slice(0,19) : '尚無成功紀錄') + (item.status === 'error' ? '（本次失敗）' : '')]) {
+    const cell=document.createElement('td'); cell.textContent=value; row.append(cell);
+   }
+   body.append(row);
+  }
+ } catch (err) { status.textContent='價格資料讀取失敗，請稍後重試。下方顯示的是歷史紀錄。'; }
+})();
+</script>
 <section><h2>萬家福固定採購清單</h2><p>按 12 月 28 日官網單件售價，未計運費、贈券和滿額折扣。未核實淡水分店庫存與結帳價。點品名可查看來源，官網會隨時間更新。</p>
 <div class=scroll><table><thead><tr><th>品項</th><th>固定規格</th><th>原價（元）</th><th>售價（元）</th><th>折合單價（元）</th></tr></thead><tbody><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/%E4%B8%89%E5%A5%BD%E7%B1%B3/1451005000101.html" target="_blank" rel="noopener">白米</a></th><td>三好履歷契作有身分證米（圓一）3 公斤</td><td>299</td><td><b>215</b></td><td>71.67／公斤</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/%E5%B1%A5%E6%AD%B7%E7%94%A2%E9%8A%B7%E8%BE%B2%E7%94%A2%E5%93%81/2200005800101.html" target="_blank" rel="noopener">大陸妹</a></th><td>履歷福山萵苣，約 250 克</td><td>29</td><td><b>29</b></td><td>116／公斤</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/2410009700101.html" target="_blank" rel="noopener">豬里肌</a></th><td>嚴選冷藏台灣豬里肌肉片，330 克</td><td>145</td><td><b>145</b></td><td>43.94／100 克</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/2103124800101.html" target="_blank" rel="noopener">台灣鯛</a></th><td>冷藏魚片，約 200 克</td><td>139</td><td><b>139</b></td><td>69.5／100 克</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/2103115100101.html" target="_blank" rel="noopener">鮭魚</a></th><td>冷凍智利切片，約 500 克，含冰率 20%</td><td>369</td><td><b>369</b></td><td>73.8／100 克</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/unidesign/1220104000101.html" target="_blank" rel="noopener">衛生紙</a></th><td>UNIDESIGN 輕巧包，120 抽 × 20 包</td><td>195</td><td><b>195</b></td><td>8.13／100 抽</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/costa-d%27oro/1461290200101.html" target="_blank" rel="noopener">橄欖油</a></th><td>Costa d’Oro 特級冷壓初榨，1 公升</td><td>599</td><td><b>439</b></td><td>439／公升</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/%E7%B5%B1%E4%B8%80/1501005400101.html" target="_blank" rel="noopener">牛奶</a></th><td>瑞穗全脂鮮乳，1,858 毫升</td><td>166</td><td><b>166</b></td><td>89.34／公升</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/%E8%87%AA%E8%A3%BD%E5%93%81/2300002300101.html" target="_blank" rel="noopener">麵包</a></th><td>白吐司半條，限定店取</td><td>48</td><td><b>48</b></td><td>48／半條</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/2212000500104.html" target="_blank" rel="noopener">蘋果</a></th><td>富士 #64，4 顆，每顆約 300 克</td><td>220</td><td><b>220</b></td><td>183.33／公斤</td></tr><tr><th scope="row"><a href="https://online.uni-prosperity.com.tw/zh/2217018200101.html" target="_blank" rel="noopener">香蕉</a></th><td>履歷香蕉，約 1 公斤</td><td>119</td><td><b>119</b></td><td>119／公斤</td></tr></tbody><tfoot><tr><th>合計</th><td>每項一份</td><td>2,328</td><td>2,084</td><td></td></tr></tfoot></table></div>
 <p>按包裝標示的重量換算，生鮮單價為約數。鮭魚按含冰重量計。這份清單用來比較各月的採購成本，沒有套用個人購買量。</p>
