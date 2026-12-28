@@ -1,0 +1,26 @@
+name: 更新淡水生活物價
+on:
+  schedule:
+    - cron: '0 1 28 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tamsui-prices-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 查詢商品價格
+        run: python3 tamsui-prices/update.py
+      - name: 儲存價格
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tamsui-prices/prices.json
+          if ! git diff --cached --quiet; then
+            git commit -m "更新淡水物價"
+            git push
+          fi
